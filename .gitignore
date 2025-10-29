@@ -1,0 +1,14 @@
+Ignora a pasta do Ambiente Virtual
+
+venv/
+
+Ignora o banco de dados local (para não enviar dados reais para o GitHub)
+
+*.sqlite3
+
+Ignora arquivos de sistema do Python e do VS Code
+
+pycache/
+.vscode/
+*.pyc
+agendamentos.db
