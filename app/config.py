@@ -20,3 +20,6 @@ class Config:
         
     # Desativa uma funcionalidade do SQLAlchemy que não usaremos e que consome recursos
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    # Diz ao Flask para não converter acentos (ex: "está" em vez de "est\u00e1")
+    JSON_AS_ASCII = False
