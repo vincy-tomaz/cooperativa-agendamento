@@ -1,5 +1,5 @@
 from app import app, db
-from app.models import Reuniao, StatusReuniao
+from app.models import Reuniao, StatusReuniao # <--- CORRIGIDO AQUI!
 from flask import request, jsonify
 from datetime import datetime, timedelta
 
@@ -70,9 +70,79 @@ def criar_reuniao():
         db.session.rollback() # Desfaz qualquer mudança no banco se der erro
         return jsonify({'erro': 'Erro interno no servidor.', 'detalhes': str(e)}), 500
 
+@app.route('/api/reunioes/futuras', methods=['GET'])
+def listar_reunioes_futuras():
+    """
+    Endpoint para LISTAR todas as reuniões AGENDADAS que ainda não aconteceram.
+    """
+    try:
+        agora = datetime.now()
+        
+        # 1. Busca no banco de dados
+        reunioes = Reuniao.query.filter(
+            Reuniao.status == StatusReuniao.AGENDADA, # Filtra só as agendadas
+            Reuniao.data_fim > agora                   # Filtra só as que ainda não acabaram
+        ).order_by(
+            Reuniao.data_inicio.asc()                  # Ordena pela mais próxima
+        ).all() # .all() pega todas que encontrar
+        
+        # 2. "Traduz" a lista de objetos para uma lista de dicionários
+        # Usando a função .to_dict() que criamos no models.py
+        reunioes_em_dict = [reuniao.to_dict() for reuniao in reunioes]
+        
+        # 3. Retorna a lista em JSON
+        return jsonify(reunioes_em_dict), 200 # 200 é o código HTTP para "OK"
+
+    except Exception as e:
+        return jsonify({'erro': 'Erro interno no servidor.', 'detalhes': str(e)}), 500
+
+# --- NOSSA NOVA ROTA DE CANCELAMENTO ---
+@app.route('/api/reunioes/<int:id>/cancelar', methods=['PATCH'])
+def cancelar_reuniao(id):
+    """
+    Endpoint para CANCELAR uma reunião existente.
+    Recebe uma 'justificativa'.
+    """
+    try:
+        # 1. Busca a reunião pelo ID que veio na URL
+        reuniao = Reuniao.query.get(id)
+        
+        # Se não encontrar, retorna erro 404
+        if not reuniao:
+            return jsonify({'erro': 'Reunião não encontrada.'}), 404
+            
+        # Se a reunião já estava cancelada, só avisa
+        if reuniao.status == StatusReuniao.CANCELADA:
+            return jsonify({'mensagem': 'Esta reunião já estava cancelada.'}), 200
+
+        # 2. Pega a justificativa que veio no corpo do JSON
+        dados = request.get_json()
+        justificativa = dados.get('justificativa')
+        
+        # 3. Validação da Justificativa (RN-3)
+        if not justificativa or len(justificativa) < 20:
+            return jsonify({'erro': 'A justificativa é obrigatória e deve ter no mínimo 20 caracteres.'}), 400
+            
+        # 4. Atualiza os campos no objeto da reunião
+        reuniao.status = StatusReuniao.CANCELADA
+        reuniao.justificativa_cancelamento = justificativa
+        
+        # 5. Salva (commita) a mudança no banco
+        db.session.commit()
+        
+        return jsonify({
+            'mensagem': 'Reunião cancelada com sucesso!',
+            'reuniao': reuniao.to_dict() # Retorna a reunião atualizada
+        }), 200
+
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'erro': 'Erro interno no servidor.', 'detalhes': str(e)}), 500
+
 @app.route('/api/teste', methods=['GET'])
 def rota_de_teste():
     """
     Uma rota simples para verificar se a API está no ar.
     """
     return jsonify({'mensagem': 'API do Flask está no ar e conectada!'})
+

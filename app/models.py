@@ -24,6 +24,22 @@ class Reuniao(db.Model):
     
     criado_em = db.Column(db.DateTime, default=datetime.utcnow)
 
+    def to_dict(self):
+        """
+        Nossa nova função "tradutora".
+        Converte este objeto Reuniao em um dicionário (compatível com JSON).
+        """
+        return {
+            'id': self.id,
+            'tema': self.tema,
+            'responsavel': self.responsavel,
+            # .isoformat() converte o objeto 'datetime' de volta para texto
+            'data_inicio': self.data_inicio.isoformat(),
+            'data_fim': self.data_fim.isoformat(),
+            'status': self.status.value # .value pega o texto ("Agendada")
+        }
+
     def __repr__(self):
         # Uma representação em texto para facilitar o debug
         return f'<Reuniao {self.id}: {self.tema} - {self.status}>'
+
