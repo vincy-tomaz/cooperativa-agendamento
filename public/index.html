@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+
+<html lang="pt-br">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>XPTO - Agendamento de Sala</title>
+
+    
+
+    <!-- 1. Carrega o TailwindCSS (para estilização) -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    
+
+    <!-- 2. Carrega as 3 bibliotecas do React -->
+
+    <!-- O "motor" do React -->
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+
+    <!-- O "renderizador" que desenha o React na tela -->
+
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+
+    <!-- O "tradutor" que nos deixa escrever HTML (JSX) dentro do JavaScript -->
+
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+
+
+
+    <!-- 3. Carrega a biblioteca de Ícones (Lucide) -->
+
+    <script src="https://unpkg.com/lucide-react@latest/dist/umd/lucide.js"></script>
+
+    
+
+    <!-- 4. Configuração do Tailwind (opcional, mas bom) -->
+
+    <script>
+
+        tailwind.config = {
+
+            theme: {
+
+                extend: {
+
+                    fontFamily: {
+
+                        sans: ['Inter', 'sans-serif'],
+
+                    },
+
+                },
+
+            },
+
+        }
+
+    </script>
+
+    
+
+    <style>
+
+        /* Um pequeno carregador (spinner) para quando a página estiver carregando */
+
+        .loader {
+
+            border: 4px solid #f3f3f3; /* Light grey */
+
+            border-top: 4px solid #3498db; /* Blue */
+
+            border-radius: 50%;
+
+            width: 40px;
+
+            height: 40px;
+
+            animation: spin 1s linear infinite;
+
+            position: absolute;
+
+            top: 50%;
+
+            left: 50%;
+
+            margin-top: -20px;
+
+            margin-left: -20px;
+
+        }
+
+        @keyframes spin {
+
+            0% { transform: rotate(0deg); }
+
+            100% { transform: rotate(360deg); }
+
+        }
+
+    </style>
+
+</head>
+
+<body class="bg-gray-100">
+
+    
+
+    <!-- Esta é a "raiz" da nossa aplicação. O React vai tomar conta de tudo aqui dentro. -->
+
+    <div id="root">
+
+        <!-- Mostra um "carregando" enquanto o React não assume o controle -->
+
+        <div class="loader"></div>
+
+    </div>
+
+
+
+    <!-- Nosso código React (JavaScript + HTML) -->
+
+    <script type="text/babel">
+
+        // Pega as funções das bibliotecas que carregamos
+
+        const { useState, useEffect } = React;
+
+        const { createRoot } = ReactDOM;
+
+
+
+        // --- Nosso Componente Principal ---
+
+        function App() {
+
+            // Por enquanto, ele não faz nada, só mostra uma mensagem
+
+            return (
+
+                <div className="container mx-auto p-8">
+
+                    <h1 className="text-3xl font-bold text-blue-600">
+
+                        Olá Mundo, do React!
+
+                    </h1>
+
+                    <p className="mt-4 text-gray-700">
+
+                        Se você está vendo isso, o nosso Front-end (React) e o Back-end (Flask) estão conectados e funcionando.
+
+                    </p>
+
+                </div>
+
+            );
+
+        }
+
+
+
+        // --- Inicialização do React ---
+
+        // 1. Encontra a 'div' com id "root" que criamos no HTML
+
+        const container = document.getElementById('root');
+
+        
+
+        // 2. Cria a "raiz" do React dentro dela
+
+        const root = createRoot(container);
+
+        
+
+        // 3. Manda o React desenhar (renderizar) o nosso componente <App />
+
+        root.render(<App />);
+
+
+
+    </script>
+
+
+
+</body>
+
+</html>
