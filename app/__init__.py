@@ -1,36 +1,39 @@
-from flask import Flask
-from .config import Config
-from flask_sqlalchemy import SQLAlchemy
-from flask_cors import CORS
 import os
+from flask import Flask, send_from_directory
+from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
+from flask_cors import CORS
+from config import Config   # ✔️ IMPORT CORRETO
 
-# Define o caminho base do projeto (a pasta 'app')
+# Caminho base do projeto
 basedir = os.path.abspath(os.path.dirname(__file__))
 
-# Define o caminho da nossa pasta 'public'
-public_folder = os.path.join(basedir, '..', 'public')
+# Caminho da pasta de build do Vite (vai ficar em app/static após npm run build)
+static_folder = os.path.join(basedir, "static")
 
-# --- ETAPA 1: Criar as instâncias principais ---
-# Criamos o app e o banco de dados aqui, mas AINDA NÃO importamos as rotas.
-# Isso garante que 'app' e 'db' existam ANTES que 'routes' ou 'models' tentem importá-los.
+# Cria instâncias globais
+db = SQLAlchemy()
+migrate = Migrate()
+cors = CORS()
 
-app = Flask(__name__, 
-            static_folder=public_folder
-            )
-app.config.from_object(Config)
-app.json.ensure_ascii = False 
+def create_app():
+    app = Flask(
+        __name__,
+        static_folder=static_folder,   # onde o Vite faz o build
+        static_url_path="/"
+    )
 
-db = SQLAlchemy(app)
-cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
+    # Configurações
+    app.config.from_object(Config)
+    app.json.ensure_ascii = False
 
+    # Inicializar extensões
+    db.init_app(app)
+    migrate.init_app(app, db)
+    cors.init_app(app, resources={r"/api/*": {"origins": "*"}})
 
-# --- ETAPA 2: Importar Rotas e Modelos (Quebrando o Círculo) ---
-# Agora que 'app' e 'db' existem, nós importamos os arquivos
-# que dependem deles. Isso quebra a importação circular.
-from app import routes, models 
+    # Registrar blueprint
+    from app.routes import bp
+    app.register_blueprint(bp)
 
-# --- ETAPA 3: Criar o Banco de Dados ---
-# Agora que 'models' foi importado (e o Python leu nossa classe 'Reuniao'),
-# podemos dar o comando para criar a tabela.
-with app.app_context():
-    db.create_all()
+    return app

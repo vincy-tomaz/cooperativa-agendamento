@@ -1,195 +1,293 @@
 <!DOCTYPE html>
-
 <html lang="pt-br">
-
 <head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XPTO - Agendamento de Sala</title>
 
-    <meta charset="UTF-8">
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- React + ReactDOM + Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-    <title>XPTO - Agendamento de Sala</title>
+  <!-- Lucide -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 
-    
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
 
-    <!-- 1. Carrega o TailwindCSS (para estilização) -->
-
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    
-
-    <!-- 2. Carrega as 3 bibliotecas do React -->
-
-    <!-- O "motor" do React -->
-
-    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-
-    <!-- O "renderizador" que desenha o React na tela -->
-
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-
-    <!-- O "tradutor" que nos deixa escrever HTML (JSX) dentro do JavaScript -->
-
-    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
-
-
-
-    <!-- 3. Carrega a biblioteca de Ícones (Lucide) -->
-
-    <script src="https://unpkg.com/lucide-react@latest/dist/umd/lucide.js"></script>
-
-    
-
-    <!-- 4. Configuração do Tailwind (opcional, mas bom) -->
-
-    <script>
-
-        tailwind.config = {
-
-            theme: {
-
-                extend: {
-
-                    fontFamily: {
-
-                        sans: ['Inter', 'sans-serif'],
-
-                    },
-
-                },
-
-            },
-
-        }
-
-    </script>
-
-    
-
-    <style>
-
-        /* Um pequeno carregador (spinner) para quando a página estiver carregando */
-
-        .loader {
-
-            border: 4px solid #f3f3f3; /* Light grey */
-
-            border-top: 4px solid #3498db; /* Blue */
-
-            border-radius: 50%;
-
-            width: 40px;
-
-            height: 40px;
-
-            animation: spin 1s linear infinite;
-
-            position: absolute;
-
-            top: 50%;
-
-            left: 50%;
-
-            margin-top: -20px;
-
-            margin-left: -20px;
-
-        }
-
-        @keyframes spin {
-
-            0% { transform: rotate(0deg); }
-
-            100% { transform: rotate(360deg); }
-
-        }
-
-    </style>
-
+  <style>
+    .loader {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 
-<body class="bg-gray-100">
+<body class="bg-gray-100 font-sans">
+  <div id="root" class="min-h-screen flex items-center justify-center">
+    <div class="loader"></div>
+  </div>
 
-    
+  <script type="text/babel">
+    window.onload = () => {
+      const { useState, useEffect, useCallback } = React;
+      const { createRoot } = ReactDOM;
+      const API_URL = '/api/reunioes';
 
-    <!-- Esta é a "raiz" da nossa aplicação. O React vai tomar conta de tudo aqui dentro. -->
-
-    <div id="root">
-
-        <!-- Mostra um "carregando" enquanto o React não assume o controle -->
-
-        <div class="loader"></div>
-
-    </div>
-
-
-
-    <!-- Nosso código React (JavaScript + HTML) -->
-
-    <script type="text/babel">
-
-        // Pega as funções das bibliotecas que carregamos
-
-        const { useState, useEffect } = React;
-
-        const { createRoot } = ReactDOM;
-
-
-
-        // --- Nosso Componente Principal ---
-
-        function App() {
-
-            // Por enquanto, ele não faz nada, só mostra uma mensagem
-
-            return (
-
-                <div className="container mx-auto p-8">
-
-                    <h1 className="text-3xl font-bold text-blue-600">
-
-                        Olá Mundo, do React!
-
-                    </h1>
-
-                    <p className="mt-4 text-gray-700">
-
-                        Se você está vendo isso, o nosso Front-end (React) e o Back-end (Flask) estão conectados e funcionando.
-
-                    </p>
-
-                </div>
-
-            );
-
+      // Ícones Lucide
+      const Icon = ({ name, ...props }) => {
+        try {
+          const iconName = name.charAt(0).toLowerCase() + name.slice(1);
+          const IconComp = lucide[iconName];
+          if (!IconComp) return null;
+          return React.createElement(IconComp, props);
+        } catch (e) {
+          console.error("Erro ao renderizar ícone:", name, e);
+          return null;
         }
+      };
 
+      const Loader = () => (
+        <div className="flex justify-center items-center py-10">
+          <div className="loader"></div>
+        </div>
+      );
 
+      const Message = ({ type, message, onDismiss }) => {
+        const colors = {
+          error: 'bg-red-100 border-red-400 text-red-700',
+          success: 'bg-green-100 border-green-400 text-green-700',
+        };
+        return (
+          <div className={`${colors[type]} border px-4 py-3 rounded-lg relative mb-4`} role="alert">
+            <span className="block sm:inline">{message}</span>
+            {onDismiss && (
+              <span className="absolute top-0 bottom-0 right-0 px-4 py-3 cursor-pointer" onClick={onDismiss}>
+                <Icon name="X" className="w-5 h-5" />
+              </span>
+            )}
+          </div>
+        );
+      };
 
-        // --- Inicialização do React ---
+      const Header = () => (
+        <header className="bg-white shadow-md p-4 mb-6 rounded-lg">
+          <h1 className="text-3xl font-bold text-gray-800 text-center">XPTO - Agendamento de Sala</h1>
+        </header>
+      );
 
-        // 1. Encontra a 'div' com id "root" que criamos no HTML
+      const BotaoVoltar = ({ onClick }) => (
+        <button onClick={onClick} className="text-blue-600 hover:text-blue-800 flex items-center mb-4">
+          <Icon name="ArrowLeft" className="w-5 h-5 mr-2" /> Voltar
+        </button>
+      );
 
-        const container = document.getElementById('root');
+      const BotoesNavegacao = ({ onAgendar, onCancelar, onHistorico }) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <button onClick={onAgendar}
+            className="bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow hover:bg-blue-700 transition flex items-center justify-center">
+            <Icon name="PlusCircle" className="w-5 h-5 mr-2" /> Agendar
+          </button>
+          <button onClick={onCancelar}
+            className="bg-red-500 text-white font-semibold py-3 px-4 rounded-lg shadow hover:bg-red-600 transition flex items-center justify-center">
+            <Icon name="XCircle" className="w-5 h-5 mr-2" /> Cancelar
+          </button>
+          <button onClick={onHistorico}
+            className="bg-gray-500 text-white font-semibold py-3 px-4 rounded-lg shadow hover:bg-gray-600 transition flex items-center justify-center">
+            <Icon name="Clock" className="w-5 h-5 mr-2" /> Histórico
+          </button>
+        </div>
+      );
 
-        
+      const ReuniaoCard = ({ reuniao }) => {
+        const formatarData = (iso) =>
+          new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-        // 2. Cria a "raiz" do React dentro dela
+        return (
+          <div className="bg-white p-5 rounded-lg shadow border-l-4 border-blue-400">
+            <h3 className="text-xl font-bold text-gray-800">{reuniao.tema}</h3>
+            <p className="text-gray-600 mt-2"><Icon name="User" className="w-4 h-4 inline-block mr-2" /> <strong>Responsável:</strong> {reuniao.responsavel}</p>
+            <p className="text-gray-600 mt-1"><Icon name="Calendar" className="w-4 h-4 inline-block mr-2" /> <strong>Início:</strong> {formatarData(reuniao.data_inicio)}</p>
+            <p className="text-gray-600 mt-1"><Icon name="CalendarCheck" className="w-4 h-4 inline-block mr-2" /> <strong>Fim:</strong> {formatarData(reuniao.data_fim)}</p>
+          </div>
+        );
+      };
 
-        const root = createRoot(container);
+      const ListaAgenda = ({ reunioes }) => (
+        <div className="bg-white p-6 rounded-lg shadow-lg">
+          <h2 className="text-2xl font-semibold text-gray-700 mb-4">Próximas Reuniões</h2>
+          {reunioes.length === 0
+            ? <p className="text-center text-gray-500 py-6">Nenhuma reunião agendada.</p>
+            : <div className="space-y-4">{reunioes.map((r) => <ReuniaoCard key={r.id} reuniao={r} />)}</div>}
+        </div>
+      );
 
-        
+      const ListaHistorico = ({ reunioes, onVoltar }) => (
+        <div className="bg-white p-6 rounded-lg shadow-lg">
+          <BotaoVoltar onClick={onVoltar} />
+          <h2 className="text-2xl font-semibold text-gray-700 mb-4">Histórico de Reuniões</h2>
+          {reunioes.length === 0
+            ? <p className="text-center text-gray-500 py-6">Nenhuma reunião realizada ou cancelada.</p>
+            : <div className="space-y-4">{reunioes.map((r) => <ReuniaoCard key={r.id} reuniao={r} />)}</div>}
+        </div>
+      );
 
-        // 3. Manda o React desenhar (renderizar) o nosso componente <App />
+      const CancelarReuniao = ({ reunioes, onVoltar, onCancelado }) => {
+        const [idSelecionado, setIdSelecionado] = useState('');
+        const [justificativa, setJustificativa] = useState('');
+        const [msg, setMsg] = useState(null);
 
-        root.render(<App />);
+        const handleSubmit = async (e) => {
+          e.preventDefault();
+          if (!idSelecionado || justificativa.length < 20) {
+            setMsg({ tipo: 'error', texto: 'Selecione uma reunião e escreva uma justificativa com pelo menos 20 caracteres.' });
+            return;
+          }
+          const resp = await fetch(`${API_URL}/${idSelecionado}/cancelar`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ justificativa }),
+          });
+          const data = await resp.json();
+          if (resp.ok) {
+            setMsg({ tipo: 'success', texto: 'Reunião cancelada com sucesso!' });
+            setTimeout(onCancelado, 1000);
+          } else {
+            setMsg({ tipo: 'error', texto: data.erro || 'Erro ao cancelar reunião.' });
+          }
+        };
 
+        return (
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <BotaoVoltar onClick={onVoltar} />
+            <h2 className="text-2xl font-semibold text-gray-700 mb-6">Cancelar Reunião</h2>
+            {msg && <Message type={msg.tipo} message={msg.texto} onDismiss={() => setMsg(null)} />}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Reunião</label>
+                <select value={idSelecionado} onChange={(e) => setIdSelecionado(e.target.value)} className="border-gray-300 mt-1 w-full p-2 rounded border" required>
+                  <option value="">Selecione uma reunião...</option>
+                  {reunioes.map((r) => <option key={r.id} value={r.id}>{r.tema} — {r.responsavel}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Justificativa</label>
+                <textarea value={justificativa} onChange={(e) => setJustificativa(e.target.value)} rows="4" className="border-gray-300 mt-1 w-full p-2 rounded border" required></textarea>
+              </div>
+              <button className="bg-red-600 text-white font-semibold py-3 px-4 rounded-lg w-full hover:bg-red-700 transition">
+                Confirmar Cancelamento
+              </button>
+            </form>
+          </div>
+        );
+      };
 
+      const FormAgendar = ({ onVoltar, onSalvo }) => {
+        const [tema, setTema] = useState('');
+        const [responsavel, setResponsavel] = useState('');
+        const [inicio, setInicio] = useState('');
+        const [fim, setFim] = useState('');
+        const [msg, setMsg] = useState(null);
 
-    </script>
+        const handleSubmit = async (e) => {
+          e.preventDefault();
+          const resp = await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tema, responsavel, data_inicio: inicio, data_fim: fim }),
+          });
+          const data = await resp.json();
+          if (resp.ok) {
+            setMsg({ tipo: 'success', texto: 'Reunião agendada com sucesso!' });
+            setTimeout(onSalvo, 1000);
+          } else {
+            setMsg({ tipo: 'error', texto: data.erro || 'Erro ao agendar reunião.' });
+          }
+        };
 
+        return (
+          <div className="bg-white p-6 rounded-lg shadow-lg">
+            <BotaoVoltar onClick={onVoltar} />
+            <h2 className="text-2xl font-semibold text-gray-700 mb-6">Agendar Nova Reunião</h2>
+            {msg && <Message type={msg.tipo} message={msg.texto} onDismiss={() => setMsg(null)} />}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div><label className="block text-sm font-medium text-gray-700">Tema</label>
+                <input value={tema} onChange={(e) => setTema(e.target.value)} className="border-gray-300 mt-1 w-full p-2 rounded border" required /></div>
+              <div><label className="block text-sm font-medium text-gray-700">Responsável</label>
+                <input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} className="border-gray-300 mt-1 w-full p-2 rounded border" required /></div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div><label className="block text-sm font-medium text-gray-700">Início</label>
+                  <input type="datetime-local" value={inicio} onChange={(e) => setInicio(e.target.value)} className="border-gray-300 mt-1 w-full p-2 rounded border" required /></div>
+                <div><label className="block text-sm font-medium text-gray-700">Fim</label>
+                  <input type="datetime-local" value={fim} onChange={(e) => setFim(e.target.value)} className="border-gray-300 mt-1 w-full p-2 rounded border" required /></div>
+              </div>
+              <button className="bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg w-full hover:bg-blue-700 transition">Salvar</button>
+            </form>
+          </div>
+        );
+      };
 
+      function App() {
+        const [view, setView] = useState('lista');
+        const [reunioes, setReunioes] = useState([]);
+        const [historico, setHistorico] = useState([]);
+        const [loading, setLoading] = useState(true);
 
+        const fetchReunioes = useCallback(async () => {
+          const res = await fetch(`${API_URL}/futuras`);
+          const data = await res.json();
+          setReunioes(data);
+        }, []);
+
+        const fetchHistorico = useCallback(async () => {
+          const res = await fetch(`${API_URL}/realizadas`);
+          const data = await res.json();
+          setHistorico(data);
+        }, []);
+
+        useEffect(() => { fetchReunioes().then(() => setLoading(false)); }, []);
+
+        if (loading) return <Loader />;
+
+        switch (view) {
+          case 'form':
+            return <FormAgendar onVoltar={() => setView('lista')} onSalvo={() => { fetchReunioes(); setView('lista'); }} />;
+          case 'cancelar':
+            return <CancelarReuniao reunioes={reunioes} onVoltar={() => setView('lista')} onCancelado={() => { fetchReunioes(); setView('lista'); }} />;
+          case 'historico':
+            return <ListaHistorico reunioes={historico} onVoltar={() => setView('lista')} />;
+          default:
+            return (
+              <div className="container mx-auto p-4 md:p-8 max-w-4xl">
+                <Header />
+                <BotoesNavegacao onAgendar={() => setView('form')} onCancelar={() => setView('cancelar')} onHistorico={() => { fetchHistorico(); setView('historico'); }} />
+                <ListaAgenda reunioes={reunioes} />
+              </div>
+            );
+        }
+      }
+
+      createRoot(document.getElementById('root')).render(<App />);
+    };
+  </script>
 </body>
-
 </html>
